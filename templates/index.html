@@ -1,0 +1,198 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Artifact AI Classifier</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,600;1,300;1,400&family=Courier+Prime:wght@400;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+
+<div class="noise"></div>
+
+<header class="site-header">
+  <div class="header-inner">
+    <span class="logo-mark">◈</span>
+    <span class="logo-text">ARTIFACT</span>
+    <span class="logo-sub">AI Classification System · v2.0</span>
+  </div>
+</header>
+
+<main class="main">
+
+  <!-- Hero -->
+  <section class="hero">
+    <div class="hero-label">Archaeological Intelligence</div>
+    <h1 class="hero-title">
+      Identify<br>
+      <em>Ancient Objects</em><br>
+      Instantly
+    </h1>
+    <p class="hero-desc">
+      Upload an image of any artifact — our model classifies coins,
+      pottery, sculptures, and tools with confidence scoring and AI heatmap explanation.
+    </p>
+  </section>
+
+  <!-- Upload Card -->
+  <section class="upload-section">
+    <form action="/predict" method="post" enctype="multipart/form-data" id="uploadForm">
+
+      <div class="drop-zone" id="dropZone">
+        <div class="drop-icon">⬡</div>
+        <div class="drop-title">Drop your artifact image here</div>
+        <div class="drop-sub">or click to browse your files</div>
+        <input type="file" name="image" id="fileInput" accept="image/*" required>
+        <div class="file-chosen" id="fileChosen"></div>
+      </div>
+
+      <button type="submit" class="submit-btn" id="submitBtn">
+        <span class="btn-text">Analyse Artifact</span>
+        <span class="btn-arrow">→</span>
+      </button>
+
+    </form>
+  </section>
+
+  <!-- Results -->
+  {% if prediction %}
+
+  <!-- Prediction Result Card -->
+  <section class="result-section">
+    <div class="section-label">Classification Result</div>
+    <div class="result-card">
+      <div class="result-eyebrow">Detected Category</div>
+      <div class="result-category">{{ prediction | capitalize }}</div>
+
+      <div class="confidence-block">
+        <div class="confidence-label">
+          <span>Confidence Score</span>
+          <span class="confidence-num">{{ confidence }}%</span>
+        </div>
+        <div class="confidence-track">
+          <div class="confidence-fill" style="--pct: {{ confidence }}%"></div>
+        </div>
+      </div>
+
+      <div class="result-meta">
+        <div class="meta-item">
+          <span class="meta-key">Model</span>
+          <span class="meta-val">ResNet-18</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-key">Classes</span>
+          <span class="meta-val">Coin · Pottery · Sculpture · Tool</span>
+        </div>
+        <div class="meta-item">
+          <span class="meta-key">Method</span>
+          <span class="meta-val">GradCAM Heatmap Explanation</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- Image Panels -->
+  <section class="panels-section">
+    <div class="section-label">Visual Analysis</div>
+    <div class="panels-grid">
+
+      <div class="panel">
+        <div class="panel-label">Uploaded Image</div>
+        <div class="panel-frame">
+          <img src="{{ image }}" alt="Uploaded artifact">
+        </div>
+      </div>
+
+      <div class="panel">
+        <div class="panel-label">AI Heatmap <span class="panel-badge">GradCAM</span></div>
+        <div class="panel-frame heatmap-frame">
+          <img src="{{ heatmap }}" alt="AI heatmap explanation">
+        </div>
+        <div class="panel-hint">Warmer regions indicate areas influencing the prediction most.</div>
+      </div>
+
+    </div>
+  </section>
+
+  {% endif %}
+
+  <!-- Categories Reference -->
+  <section class="categories-section">
+    <div class="section-label">Recognized Categories</div>
+    <div class="categories-grid">
+      <div class="cat-card">
+        <div class="cat-icon">🪙</div>
+        <div class="cat-name">Coin</div>
+        <div class="cat-desc">Ancient currency and medallions from various civilizations</div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-icon">🏺</div>
+        <div class="cat-name">Pottery</div>
+        <div class="cat-desc">Ceramic vessels, urns, amphorae, and fired clay objects</div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-icon">🗿</div>
+        <div class="cat-name">Sculpture</div>
+        <div class="cat-desc">Carved or cast figurines, busts, and relief artwork</div>
+      </div>
+      <div class="cat-card">
+        <div class="cat-icon">⚒️</div>
+        <div class="cat-name">Tool</div>
+        <div class="cat-desc">Implements, blades, and instruments of daily or ritual use</div>
+      </div>
+    </div>
+  </section>
+
+</main>
+
+<footer class="site-footer">
+  <span>Artifact Classifier</span>
+  <span class="footer-sep">◈</span>
+  <span>Powered by PyTorch + ResNet-18</span>
+</footer>
+
+<script>
+const dropZone = document.getElementById('dropZone');
+const fileInput = document.getElementById('fileInput');
+const fileChosen = document.getElementById('fileChosen');
+
+dropZone.addEventListener('click', () => fileInput.click());
+
+dropZone.addEventListener('dragover', e => {
+  e.preventDefault();
+  dropZone.classList.add('drag-over');
+});
+
+dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
+
+dropZone.addEventListener('drop', e => {
+  e.preventDefault();
+  dropZone.classList.remove('drag-over');
+  const files = e.dataTransfer.files;
+  if (files.length) {
+    fileInput.files = files;
+    showFileName(files[0].name);
+  }
+});
+
+fileInput.addEventListener('change', () => {
+  if (fileInput.files.length) showFileName(fileInput.files[0].name);
+});
+
+function showFileName(name) {
+  fileChosen.textContent = '✓ ' + name;
+  fileChosen.style.opacity = '1';
+  dropZone.classList.add('has-file');
+}
+
+document.getElementById('uploadForm').addEventListener('submit', () => {
+  const btn = document.getElementById('submitBtn');
+  btn.classList.add('loading');
+  btn.querySelector('.btn-text').textContent = 'Analysing…';
+});
+</script>
+</body>
+</html>
