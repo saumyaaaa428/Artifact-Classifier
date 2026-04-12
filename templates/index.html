@@ -17,7 +17,7 @@
   <div class="header-inner">
     <span class="logo-mark">◈</span>
     <span class="logo-text">ARTIFACT</span>
-    <span class="logo-sub">AI Classification System · v2.0</span>
+    <span class="logo-sub">Dual Classification System · v4.0</span>
   </div>
 </header>
 
@@ -28,69 +28,132 @@
     <div class="hero-label">Archaeological Intelligence</div>
     <h1 class="hero-title">
       Identify<br>
-      <em>Ancient Objects</em><br>
-      Instantly
+      <em>Type &amp; Civilization</em><br>
+      Simultaneously
     </h1>
     <p class="hero-desc">
-      Upload an image of any artifact — our model classifies coins,
-      pottery, sculptures, and tools with confidence scoring and AI heatmap explanation.
+      Upload an artifact image — our dual-model pipeline identifies both
+      the artifact type and its civilization of origin in one go.
     </p>
   </section>
 
-  <!-- Upload Card -->
+  <!-- Upload -->
   <section class="upload-section">
-    <form action="/predict" method="post" enctype="multipart/form-data" id="uploadForm">
-
+    <form action="/" method="post" enctype="multipart/form-data" id="uploadForm">
       <div class="drop-zone" id="dropZone">
         <div class="drop-icon">⬡</div>
         <div class="drop-title">Drop your artifact image here</div>
         <div class="drop-sub">or click to browse your files</div>
-        <input type="file" name="image" id="fileInput" accept="image/*" required>
+        <input type="file" name="file" id="fileInput" accept="image/*" required>
         <div class="file-chosen" id="fileChosen"></div>
       </div>
-
       <button type="submit" class="submit-btn" id="submitBtn">
         <span class="btn-text">Analyse Artifact</span>
         <span class="btn-arrow">→</span>
       </button>
-
     </form>
   </section>
 
-  <!-- Results -->
-  {% if prediction %}
+  {% if type_prediction %}
 
-  <!-- Prediction Result Card -->
+  <!-- Dual Result Cards -->
   <section class="result-section">
-    <div class="section-label">Classification Result</div>
-    <div class="result-card">
-      <div class="result-eyebrow">Detected Category</div>
-      <div class="result-category">{{ prediction | capitalize }}</div>
+    <div class="section-label">Classification Results</div>
+    <div class="dual-grid">
 
-      <div class="confidence-block">
-        <div class="confidence-label">
-          <span>Confidence Score</span>
-          <span class="confidence-num">{{ confidence }}%</span>
-        </div>
-        <div class="confidence-track">
-          <div class="confidence-fill" style="--pct: {{ confidence }}%"></div>
-        </div>
-      </div>
+      <!-- Artifact Type Card -->
+      <div class="result-card">
+        <div class="result-eyebrow">Artifact Type</div>
+        <div class="result-category">{{ type_prediction }}</div>
 
-      <div class="result-meta">
-        <div class="meta-item">
+        {% if type_low_conf %}
+        <div class="low-conf-badge">⚠ Low confidence</div>
+        {% endif %}
+
+        <div class="confidence-block">
+          <div class="confidence-label">
+            <span>Confidence</span>
+            <span class="confidence-num">{{ type_confidence }}%</span>
+          </div>
+          <div class="confidence-track">
+            <div class="confidence-fill" style="--pct: {{ type_confidence }}%"></div>
+          </div>
+        </div>
+
+        {% if type_top3 %}
+        <div class="top3-block">
+          <div class="top3-title">All predictions</div>
+          {% for item in type_top3 %}
+          <div class="top3-row {% if loop.first %}top3-winner{% endif %}">
+            <span class="top3-rank">#{{ loop.index }}</span>
+            <span class="top3-label">{{ item.label }}</span>
+            <div class="top3-bar-track">
+              <div class="top3-bar-fill" style="--pct: {{ item.score }}%"></div>
+            </div>
+            <span class="top3-score">{{ item.score }}%</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="card-meta">
           <span class="meta-key">Model</span>
-          <span class="meta-val">ResNet-18</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-key">Classes</span>
-          <span class="meta-val">Coin · Pottery · Sculpture · Tool</span>
-        </div>
-        <div class="meta-item">
-          <span class="meta-key">Method</span>
-          <span class="meta-val">GradCAM Heatmap Explanation</span>
+          <span class="meta-val">artifact_model.pth</span>
         </div>
       </div>
+
+      <!-- Civilization Card -->
+      <div class="result-card civ-card">
+        <div class="result-eyebrow">Civilization</div>
+        <div class="result-category">{{ civ_prediction }}</div>
+
+        {% if civ_low_conf %}
+        <div class="low-conf-badge">⚠ Low confidence</div>
+        {% endif %}
+
+        <div class="confidence-block">
+          <div class="confidence-label">
+            <span>Confidence</span>
+            <span class="confidence-num">{{ civ_confidence }}%</span>
+          </div>
+          <div class="confidence-track">
+            <div class="confidence-fill" style="--pct: {{ civ_confidence }}%"></div>
+          </div>
+        </div>
+
+        {% if civ_top3 %}
+        <div class="top3-block">
+          <div class="top3-title">All predictions</div>
+          {% for item in civ_top3 %}
+          <div class="top3-row {% if loop.first %}top3-winner{% endif %}">
+            <span class="top3-rank">#{{ loop.index }}</span>
+            <span class="top3-label">{{ item.label }}</span>
+            <div class="top3-bar-track">
+              <div class="top3-bar-fill" style="--pct: {{ item.score }}%"></div>
+            </div>
+            <span class="top3-score">{{ item.score }}%</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+
+        <div class="card-meta">
+          <span class="meta-key">Model</span>
+          <span class="meta-val">civilization_model.pth</span>
+        </div>
+      </div>
+
+    </div>
+
+    <!-- Combined summary -->
+    <div class="summary-bar">
+      <span class="summary-text">
+        This appears to be a
+        <strong>{{ type_prediction }}</strong>
+        of
+        <strong>{{ civ_prediction }}</strong>
+        origin.
+      </span>
     </div>
   </section>
 
@@ -98,50 +161,45 @@
   <section class="panels-section">
     <div class="section-label">Visual Analysis</div>
     <div class="panels-grid">
-
       <div class="panel">
         <div class="panel-label">Uploaded Image</div>
         <div class="panel-frame">
-          <img src="{{ image }}" alt="Uploaded artifact">
+          <img src="{{ url_for('static', filename='uploads/' + filename) }}" alt="Uploaded artifact">
         </div>
       </div>
-
       <div class="panel">
         <div class="panel-label">AI Heatmap <span class="panel-badge">GradCAM</span></div>
         <div class="panel-frame heatmap-frame">
-          <img src="{{ heatmap }}" alt="AI heatmap explanation">
+          <img src="{{ heatmap }}" alt="GradCAM heatmap">
         </div>
-        <div class="panel-hint">Warmer regions indicate areas influencing the prediction most.</div>
+        <div class="panel-hint">Warmer regions show what the model focused on most.</div>
       </div>
-
     </div>
   </section>
 
   {% endif %}
 
-  <!-- Categories Reference -->
-  <section class="categories-section">
-    <div class="section-label">Recognized Categories</div>
-    <div class="categories-grid">
-      <div class="cat-card">
-        <div class="cat-icon">🪙</div>
-        <div class="cat-name">Coin</div>
-        <div class="cat-desc">Ancient currency and medallions from various civilizations</div>
+  <!-- Info Cards -->
+  <section class="info-section">
+    <div class="section-label">What this system detects</div>
+    <div class="info-grid">
+      <div class="info-card">
+        <div class="info-title">Artifact Types</div>
+        <div class="info-items">
+          <span>🪙 Coin</span>
+          <span>🏺 Pottery</span>
+          <span>🗿 Sculpture</span>
+          <span>⚒️ Tool</span>
+        </div>
       </div>
-      <div class="cat-card">
-        <div class="cat-icon">🏺</div>
-        <div class="cat-name">Pottery</div>
-        <div class="cat-desc">Ceramic vessels, urns, amphorae, and fired clay objects</div>
-      </div>
-      <div class="cat-card">
-        <div class="cat-icon">🗿</div>
-        <div class="cat-name">Sculpture</div>
-        <div class="cat-desc">Carved or cast figurines, busts, and relief artwork</div>
-      </div>
-      <div class="cat-card">
-        <div class="cat-icon">⚒️</div>
-        <div class="cat-name">Tool</div>
-        <div class="cat-desc">Implements, blades, and instruments of daily or ritual use</div>
+      <div class="info-card">
+        <div class="info-title">Civilizations</div>
+        <div class="info-items">
+          <span>🇮🇳 Indian</span>
+          <span>🏛️ Greek</span>
+          <span>🐉 Chinese</span>
+          <span>🦅 Roman</span>
+        </div>
       </div>
     </div>
   </section>
@@ -151,43 +209,27 @@
 <footer class="site-footer">
   <span>Artifact Classifier</span>
   <span class="footer-sep">◈</span>
-  <span>Powered by PyTorch + ResNet-18</span>
+  <span>Dual Model · PyTorch + ResNet-18</span>
 </footer>
 
 <script>
-const dropZone = document.getElementById('dropZone');
+const dropZone  = document.getElementById('dropZone');
 const fileInput = document.getElementById('fileInput');
 const fileChosen = document.getElementById('fileChosen');
 
 dropZone.addEventListener('click', () => fileInput.click());
-
-dropZone.addEventListener('dragover', e => {
-  e.preventDefault();
-  dropZone.classList.add('drag-over');
-});
-
+dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drag-over'); });
 dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drag-over'));
-
 dropZone.addEventListener('drop', e => {
-  e.preventDefault();
-  dropZone.classList.remove('drag-over');
-  const files = e.dataTransfer.files;
-  if (files.length) {
-    fileInput.files = files;
-    showFileName(files[0].name);
-  }
+  e.preventDefault(); dropZone.classList.remove('drag-over');
+  if (e.dataTransfer.files.length) { fileInput.files = e.dataTransfer.files; showFile(e.dataTransfer.files[0].name); }
 });
-
-fileInput.addEventListener('change', () => {
-  if (fileInput.files.length) showFileName(fileInput.files[0].name);
-});
-
-function showFileName(name) {
+fileInput.addEventListener('change', () => { if (fileInput.files.length) showFile(fileInput.files[0].name); });
+function showFile(name) {
   fileChosen.textContent = '✓ ' + name;
   fileChosen.style.opacity = '1';
   dropZone.classList.add('has-file');
 }
-
 document.getElementById('uploadForm').addEventListener('submit', () => {
   const btn = document.getElementById('submitBtn');
   btn.classList.add('loading');
